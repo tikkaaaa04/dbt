@@ -1,0 +1,523 @@
+--------------------------------------------------SET-1---------------------------------
+
+Q1.Display customer full name in UPPERCASE and show their credit limit.
+If credit_limit is NULL, display 0 instead.
+Sort by credit_limit descending.
+select upper(concat(first_name, ' ', last_name)) as full_name,
+coalesce(credit_limit, 0) as credit_limit
+from customers
+order by credit_limit desc;
+
+Q2.List all orders placed in 2023 where:
+ order_status is 'SHIPPED'
+ AND shipped_date is more than 3 days after order_date.
+select *
+from orders
+where year(order_date) = 2023
+and order_status = 'SHIPPED'
+and datediff(shipped_date, order_date) > 3;
+
+Q3.Display product_name, category, and a new column called Revised Price showing
+price increased by 12%.
+Show only products where:
+ category is 'Electronics'
+ OR price is greater than 900.
+select product_name, category,
+round(price * 1.12, 2) as revised_price
+from products
+where category = 'Electronics'
+or price > 900;
+
+Q4.Show customer_id and total number of orders placed by each customer.
+Display only those customers who placed more than 4 orders.
+select customer_id, count(*) as total_orders
+from orders
+group by customer_id
+having count(*) > 4;
+
+Q5.List employees whose salary is greater than the average salary of all employees.
+select *
+from employees
+where salary > (select avg(salary) from employees);
+
+Q6.Display order_id and total order value for each order
+(Total = quantity × unit_price − discount).
+select order_id,
+sum(quantity * unit_price - discount) as total_order_value
+from order_items
+group by order_id;
+
+Q7.Find customers who registered after '2020-01-01'
+AND (state is 'Texas' OR state is 'California')
+AND credit_limit is greater than 5000.
+select *
+from customers
+where registration_date > '2020-01-01'
+and (state = 'Texas' or state = 'California')
+and credit_limit > 5000;
+
+Q8.Display product category and total quantity sold per category.
+Show only categories where total quantity sold exceeds 50.
+Sort by total quantity descending.
+select p.category, sum(oi.quantity) as total_qty_sold
+from order_items oi
+join products p on oi.product_id = p.product_id
+group by p.category
+having sum(oi.quantity) > 50
+order by total_qty_sold desc;
+
+Q9.Show employees who have never handled any order.
+select *
+from employees
+where employee_id not in (select distinct employee_id from orders);
+
+Q10.Combine the list of:
+ Customers from 'Florida'
+ Customers from 'New York'
+Remove duplicates in the result.
+select * from customers where state = 'Florida'
+union
+select * from customers where state = 'New York';
+
+Q11.Display product_name and a column called Stock_Level:
+ 'LOW' if stock_qty < 20
+ 'MEDIUM' if stock_qty between 20 and 60
+ 'HIGH' otherwise
+Show only products that are NOT discontinued.
+select product_name,
+case
+when stock_qty < 20 then 'LOW'
+when stock_qty between 20 and 60 then 'MEDIUM'
+else 'HIGH'
+end as stock_level
+from products
+where discontinued = 'NO';
+
+Q12.Find customers whose credit_limit is greater than the maximum credit_limit of customers from Florida.
+select *
+from customers
+where credit_limit > (
+select max(credit_limit)
+from customers
+where state = 'Florida'
+);
+
+Q13.Display order_id, customer full name, employee full name, and order_status for all orders placed in 2022.
+select o.order_id,
+concat(c.first_name, ' ', c.last_name) as customer_name,
+concat(e.first_name, ' ', e.last_name) as employee_name,
+o.order_status
+from orders o
+join customers c on o.customer_id = c.customer_id
+join employees e on o.employee_id = e.employee_id
+where year(o.order_date) = 2022;
+
+Q14.Display the second highest salary from employees table.
+select max(salary) as second_highest_salary
+from employees
+where salary < (select max(salary) from employees);
+
+Q15.List customers who have placed orders in both 2022 and 2023.
+select customer_id
+from orders
+where year(order_date) = 2022
+intersect
+select customer_id
+from orders
+where year(order_date) = 2023;
+
+Q16.Display order_id and total_order_value only for orders where
+total_order_value is greater than 1500.
+select order_id,
+sum(quantity * unit_price - discount) as total_order_value
+from order_items
+group by order_id
+having sum(quantity * unit_price - discount) > 1500;
+
+Q17.Show employees hired in the same year as employee 'Emma Clark'.
+select *
+from employees
+where year(hire_date) = (
+select year(hire_date)
+from employees
+where first_name = 'Emma' and last_name = 'Clark'
+)
+and not (first_name = 'Emma' and last_name = 'Clark');
+
+Q18.Display customer_id, total number of orders, and total revenue generatedfor each customer.Show only customers whose total revenue exceeds 3000.
+select o.customer_id,
+count(distinct o.order_id) as total_orders,
+sum(oi.quantity * oi.unit_price - oi.discount) as total_revenue
+from orders o
+join order_items oi on o.order_id = oi.order_id
+group by o.customer_id
+having sum(oi.quantity * oi.unit_price - oi.discount) > 3000;
+
+Q19.Find products whose price is greater than ALL products in category 'Furniture'.
+select *
+from products
+where price > all (
+select price
+from products
+where category = 'Furniture'
+);
+
+Q20.Display orders where:
+ order_status = 'SHIPPED'
+ AND either shipped_date is blank OR shipped_date is greater than
+order_date
+select *
+from orders
+where order_status = 'SHIPPED'
+and (shipped_date is null or shipped_date > order_date);
+
+Q21.Display customer details for customers whose total number of orders
+is greater than the average number of orders placed by customers.
+select c.*
+from customers c
+join (
+select customer_id, count(*) as total_orders
+from orders
+group by customer_id
+) o on c.customer_id = o.customer_id
+where o.total_orders > (
+select avg(order_count)
+from (
+select count(*) as order_count
+from orders
+group by customer_id
+) t
+);
+
+Q22.Display product_name and total revenue generated by each product.
+Sort by revenue descending.
+Show only top 5 products.
+select p.product_name,
+sum(oi.quantity * oi.unit_price - oi.discount) as total_revenue
+from order_items oi
+join products p on oi.product_id = p.product_id
+group by p.product_name
+order by total_revenue desc
+limit 5;
+
+Q23.Display employees’ full names who handled more orders than employee 'Olivia
+Lewis'.
+select concat(e.first_name, ' ', e.last_name) as employee_name
+from employees e
+join orders o on e.employee_id = o.employee_id
+group by e.employee_id
+having count(o.order_id) > (
+select count(*)
+from orders o2
+join employees e2 on o2.employee_id = e2.employee_id
+where e2.first_name = 'Olivia' and e2.last_name = 'Lewis'
+);
+
+Q24.Display customers who have ordered products from category 'Electronics'but never ordered products from category 'Furniture'.
+select distinct c.*
+from customers c
+join orders o on c.customer_id = o.customer_id
+join order_items oi on o.order_id = oi.order_id
+join products p on oi.product_id = p.product_id
+where p.category = 'Electronics'
+and c.customer_id not in (
+select distinct c2.customer_id
+from customers c2
+join orders o2 on c2.customer_id = o2.customer_id
+join order_items oi2 on o2.order_id = oi2.order_id
+join products p2 on oi2.product_id = p2.product_id
+where p2.category = 'Furniture'
+);
+
+Q25.Display employee name and total commission earned
+(commission = salary × commission_pct).If commission_pct is not applicable then treat it as 0.
+select concat(first_name, ' ', last_name) as employee_name,
+salary * coalesce(commission_pct, 0) as total_commission
+from employees;
+
+Q26.Display department-wise average salary
+and classify departments as:
+ 'HIGH PAYING' if avg salary > 75000
+ 'MODERATE' if between 60000 and 75000
+ 'LOW' otherwise
+select department,
+avg(salary) as avg_salary,
+case
+when avg(salary) > 75000 then 'HIGH PAYING'
+when avg(salary) between 60000 and 75000 then 'MODERATE'
+else 'LOW'
+end as salary_category
+from employees
+group by department;
+
+Q27.Display orders placed on weekends.
+select *
+from orders
+where dayofweek(order_date) in (1, 7);
+
+Q28.Find customers whose credit_limit is greater than ALL customers in Texas.
+select *
+from customers
+where credit_limit > all (
+select credit_limit
+from customers
+where state = 'Texas' and credit_limit is not null
+);
+
+Q29.Display product categories where the total revenue generated is
+greater than the overall average revenue per category.
+select p.category,
+sum(oi.quantity * oi.unit_price - oi.discount) as total_revenue
+from order_items oi
+join products p on oi.product_id = p.product_id
+group by p.category
+having sum(oi.quantity * oi.unit_price - oi.discount) > (
+select avg(cat_revenue)
+from (
+select sum(oi2.quantity * oi2.unit_price - oi2.discount) as cat_revenue
+from order_items oi2
+join products p2 on oi2.product_id = p2.product_id
+group by p2.category
+) t
+);
+
+Q30.Find the highest salary in the employees table.Display employee details who earn that salary.
+select *
+from employees
+where salary = (select max(salary) from employees);
+
+Q31.Display customer full name and total number of orders placed.
+Show only customers who placed at least 3 orders.Sort by total orders descending.
+select concat(c.first_name, ' ', c.last_name) as full_name,
+count(o.order_id) as total_orders
+from customers c
+join orders o on c.customer_id = o.customer_id
+group by c.customer_id
+having count(o.order_id) >= 3
+order by total_orders desc;
+
+Q32.Display product_name and total quantity sold.
+Show only products where total quantity sold is between 5 and 20.
+select p.product_name, sum(oi.quantity) as total_qty_sold
+from order_items oi
+join products p on oi.product_id = p.product_id
+group by p.product_name
+having sum(oi.quantity) between 5 and 20;
+
+Q33.Display orders placed in 2023 with customer full name.
+Show only orders where order_status is 'SHIPPED'
+OR shipped_date is not available
+select o.order_id,
+concat(c.first_name, ' ', c.last_name) as customer_name,
+o.order_status, o.order_date
+from orders o
+join customers c on o.customer_id = c.customer_id
+where year(o.order_date) = 2023
+and (o.order_status = 'SHIPPED' or o.shipped_date is null);
+
+Q34.Display employee name and salary category:
+ 'HIGH' if salary is above 80k
+ 'MEDIUM' if salary is in the range of 60k to 80k
+ 'LOW' otherwise
+Sort by salary descending
+select concat(first_name, ' ', last_name) as employee_name,
+salary,
+case
+when salary > 80000 then 'HIGH'
+when salary between 60000 and 80000 then 'MEDIUM'
+else 'LOW'
+end as salary_category
+from employees
+order by salary desc;
+
+Q35.Find customers whose credit_limit is greater than the average credit_limit.
+select *
+from customers
+where credit_limit > (select avg(credit_limit) from customers);
+
+Q36.Display department-wise total salary and average salary.
+Show only departments where total salary exceeds 150000.
+select department,
+sum(salary) as total_salary,
+avg(salary) as avg_salary
+from employees
+group by department
+having sum(salary) > 150000;
+
+Q37.Display product name, price and price after 5% discount.
+Show only products having category as 'Electronics' for price above 300.
+select product_name, price,
+round(price * 0.95, 2) as discounted_price
+from products
+where category = 'Electronics'
+and price > 300;
+
+Q38.Display employee full names and number of orders handled.
+Include employees who handled zero orders.
+select concat(e.first_name, ' ', e.last_name) as employee_name,
+count(o.order_id) as orders_handled
+from employees e
+left join orders o on e.employee_id = o.employee_id
+group by e.employee_id;
+
+Q39.Display customer_id and total revenue generated by that customer.
+Show only customers whose total revenue is greater than 2000.
+select o.customer_id,
+sum(oi.quantity * oi.unit_price - oi.discount) as total_revenue
+from orders o
+join order_items oi on o.order_id = oi.order_id
+group by o.customer_id
+having sum(oi.quantity * oi.unit_price - oi.discount) > 2000;
+
+Q40.Combine Customers’ full names and state from Texas and California. Ensure duplicates are discarded.
+select concat(first_name, ' ', last_name) as full_name, state
+from customers where state = 'Texas'
+union
+select concat(first_name, ' ', last_name) as full_name, state
+from customers where state = 'California';
+
+Q41.Display customer full name and total number of products purchased
+(total quantity across all orders).Show only customers who purchased more than 10 products.
+select concat(c.first_name, ' ', c.last_name) as full_name,
+sum(oi.quantity) as total_products_purchased
+from customers c
+join orders o on c.customer_id = o.customer_id
+join order_items oi on o.order_id = oi.order_id
+group by c.customer_id
+having sum(oi.quantity) > 10;
+
+Q42.Display order details along with customer full names for all pending orders placed in 2023. Display the output arranged as per the Order dates latest to oldest.
+select o.order_id, o.order_date, o.order_status,
+concat(c.first_name, ' ', c.last_name) as customer_name
+from orders o
+join customers c on o.customer_id = c.customer_id
+where o.order_status = 'PENDING'
+and year(o.order_date) = 2023
+order by o.order_date desc;
+
+Q43.Find customers who have never ordered any product from category 'Appliances'.
+select *
+from customers
+where customer_id not in (
+select distinct o.customer_id
+from orders o
+join order_items oi on o.order_id = oi.order_id
+join products p on oi.product_id = p.product_id
+where p.category = 'Appliances'
+);
+
+Q44.Display order_id and number of products in each order.
+Show only orders where number of products is between 2 and 5.
+select order_id, count(product_id) as num_products
+from order_items
+group by order_id
+having count(product_id) between 2 and 5;
+
+Q45.Display customers who placed orders in 2022 but not in 2023.
+select distinct customer_id
+from orders
+where year(order_date) = 2022
+and customer_id not in (
+select distinct customer_id
+from orders
+where year(order_date) = 2023
+);
+
+--------------------------------------------------------SET-2-----------------------------------------------------------
+
+1. Create a view Salesman_data which will display all the details of Salesman job. The
+view should allow the user to insert records of Salesman job only.
+create view salesman_data as
+select * from emp
+where job = 'SALESMAN'
+with check option;
+
+2. Create a View Emp_Salary_Details which will display employee’s name, salary,
+commission, total (which will be salary plus commission), tax as 30% of the total,
+HRA as 10% of salary, DA as 5% of salary, TA as 7% of salary, PF as 200 and Gross
+that would be the formula as (Total-Tax) + (HRA + DA + TA) – PF
+create view emp_salary_details as
+select
+ename,
+sal,
+comm,
+sal + ifnull(comm, 0) as total,
+(sal + ifnull(comm, 0)) * 0.30 as tax,
+sal * 0.10 as hra,
+sal * 0.05 as da,
+sal * 0.07 as ta,
+200 as pf,
+((sal + ifnull(comm,0)) - (sal + ifnull(comm,0)) * 0.30)
++ (sal*0.10 + sal*0.05 + sal*0.07) - 200 as gross
+from emp;
+
+3. Create a view Direct_Reporting which will display all the records of employee who
+are directly reporting to King.
+create view direct_reporting as
+select * from emp
+where mgr = (select empno from emp where ename = 'KING');
+
+4. Create a view named Dept_High_Earners which will display employee name, job,
+salary and department name of those employees whose salary is greater than the
+average salary of their respective department.
+create view dept_high_earners as
+select e.ename, e.job, e.sal, d.dname
+from emp e
+join dept d on e.deptno = d.deptno
+where e.sal > (
+select avg(sal) from emp
+where deptno = e.deptno
+);
+
+5. Create a view named Sales_Recent_Hires which will display all the details of
+employees along with department name and location who belong to SALESMAN job
+type and joined after 01-JAN-1982.
+create view sales_recent_hires as
+select e.*, d.dname, d.loc
+from emp e
+join dept d on e.deptno = d.deptno
+where e.job = 'SALESMAN'
+and e.hiredate > '1982-01-01';
+
+6. Create a View Manager_Details which will show the following output:
+create view manager_details as
+select concat('The Manager of ', e.ename, ' is ', m.ename) as "Manager names"
+from emp e
+join emp m on e.mgr = m.empno;
+
+---------------------------------------------------------------------SET-3-------------------------------------------------------------------
+
+1)Produce the following output
+select e.ename, e.job, e.sal,
+max(e2.sal) as maximum,
+min(e2.sal) as minimum,
+avg(e2.sal) as average
+from emp e
+join emp e2 on e.job = e2.job
+group by e.ename, e.job, e.sal
+order by e.job;
+
+2) Produce the following output
+select e.ename, e.deptno, e.sal as "existing salary",
+max(e2.sal) as "maximum salary of dept",
+max(e2.sal) - e.sal as difference
+from emp e
+join emp e2 on e.deptno = e2.deptno
+group by e.ename, e.deptno, e.sal
+order by e.deptno;
+
+
+3) Display the record (s) of employee (s) having the oldest hiring date in their respective job
+type
+select * from emp
+where hiredate in (
+select min(hiredate) from emp
+group by job
+);
+
+4) Display the highest earner (s) records in each deptno
+select * from emp
+where sal in (
+select max(sal) from emp
+group by deptno
+);

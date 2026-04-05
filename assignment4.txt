@@ -1,0 +1,97 @@
+1) Display the oldest employee in the deptno 30.
+select*
+from emp
+where hiredate= (select min(hiredate)
+from emp where deptno=30);
+
+2) Display the records of employees who earn salary less than the average salary of
+job SALESMAN. The records of SALESMAN should be excluded from the
+report.
+select*
+from emp
+where sal<(select avg(sal)
+from emp where job="salesman") and job<> "salesman";
+
+3) Display the top earner’s records from the job CLERK.
+select* 
+from emp
+where sal=(select max(sal) from emp
+where job="clerk")
+;
+4) Display the records of lowest earners who joined in the year 81.
+select*
+from emp
+where sal=(select min(sal) from emp
+where year(hiredate) like '%81');
+
+5) Display the records of employees who are earning above the average salary in
+their own deptno.
+select* 
+from emp e
+where sal> (select avg(sal)
+from emp
+where deptno=e.deptno
+);
+
+6) Display the name, hire date, and salary for all employees who have both the same
+salary and commission as Scott.
+Note: Do not display SCOTT in the result set.
+select ename,hiredate,sal
+from emp
+where sal=(select sal from emp
+where ename="scott") and ifnull(comm,0)=(select ifnull(comm,0) from emp
+where ename="scott") and ename <> 'scott';
+
+7) Display the department names of employees who have their salary greater than
+Martin’s salary.
+select d.dname
+from dept d join emp e
+on d.deptno= e.deptno 
+where e.sal>(select sal from emp where ename="martin"
+);
+
+8) Display the department name that has the highest salary record.
+select d.dname
+from dept d join emp e
+on d.deptno=e.deptno
+where e.sal=(select max(sal) from emp);
+
+All the questions are based on India and Australia tables
+In the TrID column the first 3 characters are country code followed by _, then the next 3
+digits are for the transaction serial number followed by _ and finally last two characters
+are for counter number, i.e. through which counter the transaction has happened.
+
+1) Display all columns along with new column Discounted_Amount as 5% on the
+amount for those transactions having quantity sold is above 3 for both the
+countries.
+select* , 0.05*amount as 'discounted_amount'
+from india
+where qty >3
+union all
+select*, 0.05*amount as 'discounted_amount'
+from australia 
+where qty>3;
+
+2) Display product name wise number of products sold in each country along with a
+sub total of each country as shown next:
+select pname "PName" ,count(qty) "Number of Items Sold"
+from india
+group by pname
+union 
+select "India count:",count(qty) "Number of Items Sold" from india
+union 
+select pname "PName" ,count(qty) "Number of Items Sold"
+from australia
+group by pname
+union 
+select "Australia count:", count(qty)  "Number of items sold" from australia;
+
+3) Display the following output: 
+select 'india' as "country", pname as "PName", sum(amount) as "Total Bill"
+from india 
+group by pname
+union all
+select 'australia' as "country", pname as "PName", sum(amount) as "Total Bill"
+from australia
+group by pname;
+
